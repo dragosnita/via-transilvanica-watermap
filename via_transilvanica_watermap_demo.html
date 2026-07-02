@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Via Transilvanica WaterMap – Demo</title>
+
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <style>
+    :root {
+      --blue: #073b82;
+      --blue2: #0b63b6;
+      --orange: #f26322;
+      --green: #4f8d35;
+      --light: #f5f8fc;
+      --text: #10233f;
+      --muted: #5e6b7c;
+      --card: #ffffff;
+      --border: #dce4ef;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      color: var(--text);
+      background: #eef4fb;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: 86px 1fr;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      background: linear-gradient(180deg, #083b84, #062b63);
+      color: white;
+      padding: 20px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .side-item {
+      text-align: center;
+      font-size: 13px;
+      opacity: .95;
+    }
+
+    .side-icon {
+      font-size: 28px;
+      display: block;
+      margin-bottom: 6px;
+    }
+
+    .main {
+      padding: 0 32px 28px;
+    }
+
+    header {
+      height: 88px;
+      background: white;
+      margin: 0 -32px 28px;
+      padding: 0 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      box-shadow: 0 6px 20px rgba(9, 38, 84, .08);
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 800;
+      color: var(--blue);
+      line-height: 1.05;
+      font-size: 22px;
+    }
+
+    .drop {
+      width: 44px;
+      height: 58px;
+      border: 4px solid var(--blue2);
+      border-radius: 60% 60% 60% 60%;
+      transform: rotate(45deg);
+      position: relative;
+    }
+
+    .drop:after {
+      content: "";
+      width: 18px;
+      height: 18px;
+      border-bottom: 4px solid var(--orange);
+      border-left: 4px solid var(--orange);
+      border-radius: 0 0 0 18px;
+      position: absolute;
+      bottom: 11px;
+      left: 11px;
+    }
+
+    .logo span { color: var(--orange); }
+
+    nav {
+      display: flex;
+      gap: 30px;
+      align-items: center;
+      font-weight: 600;
+    }
+
+    nav a {
+      text-decoration: none;
+      color: var(--text);
+    }
+
+    nav a.active {
+      color: var(--blue2);
+      border-bottom: 3px solid var(--blue2);
+      padding-bottom: 10px;
+    }
+
+    .btn {
+      background: var(--blue);
+      color: white;
+      border: 0;
+      border-radius: 8px;
+      padding: 12px 20px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1fr 430px;
+      gap: 28px;
+    }
+
+    h1 {
+      font-size: 38px;
+      margin: 4px 0 10px;
+      color: var(--blue);
+    }
+
+    .intro {
+      font-size: 18px;
+      line-height: 1.5;
+      max-width: 720px;
+      margin-bottom: 18px;
+    }
+
+    .search {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .search input {
+      flex: 1;
+      padding: 14px 16px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 15px;
+    }
+
+    .map-wrap {
+      background: white;
+      border-radius: 16px;
+      box-shadow: 0 12px 30px rgba(9, 38, 84, .1);
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    #map {
+      height: 430px;
+      width: 100%;
+    }
+
+    .legend {
+      position: absolute;
+      z-index: 500;
+      background: white;
+      padding: 14px 16px;
+      border-radius: 12px;
+      bottom: 22px;
+      left: 22px;
+      box-shadow: 0 8px 20px rgba(0,0,0,.16);
+      font-size: 14px;
+      line-height: 1.7;
+    }
+
+    .dot {
+      display: inline-block;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+
+    .blue { background: var(--blue2); }
+    .green { background: var(--green); }
+    .gray { background: #8a94a3; }
+    .orange-line {
+      display: inline-block;
+      width: 22px;
+      height: 4px;
+      background: var(--orange);
+      margin-right: 8px;
+      vertical-align: middle;
+      border-radius: 4px;
+    }
+
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 22px;
+    }
+
+    .card {
+      background: white;
+      border-radius: 16px;
+      padding: 24px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(9, 38, 84, .08);
+    }
+
+    .blue-card {
+      background: linear-gradient(135deg, #073b82, #0b55a2);
+      color: white;
+    }
+
+    .blue-card h2 { margin-top: 0; }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      margin-top: 22px;
+    }
+
+    .stat {
+      border: 1px solid rgba(255,255,255,.28);
+      border-radius: 12px;
+      padding: 12px;
+      text-align: center;
+    }
+
+    .stat b {
+      display: block;
+      font-size: 24px;
+    }
+
+    .tip {
+      display: flex;
+      gap: 12px;
+      padding: 14px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      margin: 12px 0;
+      background: #f8fbf5;
+    }
+
+    .sources {
+      margin-top: 22px;
+      background: white;
+      border-radius: 16px;
+      padding: 20px;
+      border: 1px solid var(--border);
+      box-shadow: 0 12px 30px rgba(9, 38, 84, .08);
+    }
+
+    .source-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 18px;
+    }
+
+    .source-card {
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      overflow: hidden;
+      background: white;
+    }
+
+    .source-img {
+      height: 118px;
+      background: linear-gradient(135deg, #c8e0c5, #7aa36d);
+      position: relative;
+    }
+
+    .badge {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      background: var(--blue);
+      color: white;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .source-body {
+      padding: 14px;
+    }
+
+    .source-body h3 {
+      margin: 0 0 8px;
+      font-size: 18px;
+    }
+
+    .source-body p {
+      margin: 6px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .details {
+      width: 100%;
+      margin-top: 12px;
+      border: 0;
+      background: #eaf2ff;
+      color: var(--blue);
+      padding: 10px;
+      border-radius: 8px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .qr-demo {
+      display: grid;
+      grid-template-columns: 130px 1fr;
+      gap: 18px;
+      align-items: center;
+      margin-top: 16px;
+      background: #f7f9fc;
+      border-radius: 14px;
+      padding: 16px;
+    }
+
+    .qr {
+      width: 120px;
+      height: 120px;
+      background:
+        linear-gradient(90deg, #000 10px, transparent 10px) 0 0/20px 20px,
+        linear-gradient(#000 10px, transparent 10px) 0 0/20px 20px,
+        white;
+      border: 10px solid white;
+      box-shadow: 0 0 0 1px #ddd;
+    }
+
+    footer {
+      margin: 30px -32px -28px;
+      background: var(--blue);
+      color: white;
+      padding: 18px 32px;
+      display: flex;
+      justify-content: space-between;
+      font-size: 14px;
+    }
+
+    @media (max-width: 1100px) {
+      .hero { grid-template-columns: 1fr; }
+      .source-grid { grid-template-columns: repeat(2, 1fr); }
+      nav { display: none; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="side-item"><span class="side-icon">⌂</span>Acasă</div>
+      <div class="side-item"><span class="side-icon">⌖</span>Harta</div>
+      <div class="side-item"><span class="side-icon">💧</span>Surse apă</div>
+      <div class="side-item"><span class="side-icon">▥</span>Statistici</div>
+      <div class="side-item"><span class="side-icon">ⓘ</span>Despre</div>
+      <div class="side-item"><span class="side-icon">?</span>Ajutor</div>
+    </aside>
+
+    <main class="main">
+      <header>
+        <div class="logo">
+          <div class="drop"></div>
+          <div>VIA TRANSILVANICA<br><span>WATERMAP</span></div>
+        </div>
+
+        <nav>
+          <a class="active" href="#">Acasă</a>
+          <a href="#">Harta interactivă</a>
+          <a href="#">Surse de apă</a>
+          <a href="#">Despre proiect</a>
+          <a href="#">Cum poți ajuta</a>
+          <a href="#">Noutăți</a>
+        </nav>
+
+        <button class="btn">Despre proiect</button>
+      </header>
+
+      <section class="hero">
+        <div>
+          <h1>Surse de apă pe Via Transilvanica</h1>
+          <p class="intro">
+            Informații verificate despre fântâni și alte surse de apă de pe traseu.
+            Planifică-ți drumeția în siguranță.
+          </p>
+
+          <div class="search">
+            <input type="text" id="searchBox" placeholder="Caută localitate sau nume sursă..." />
+            <button class="btn" onclick="filterMap()">Caută</button>
+          </div>
+
+          <div class="map-wrap" style="position: relative;">
+            <div id="map"></div>
+            <div class="legend">
+              <b>Legendă</b><br>
+              <span class="dot blue"></span>Sursă verificată<br>
+              <span class="dot green"></span>Sursă sezonieră<br>
+              <span class="dot gray"></span>Sursă neconfirmată<br>
+              <span class="orange-line"></span>Via Transilvanica
+            </div>
+          </div>
+        </div>
+
+        <div class="right-panel">
+          <div class="card blue-card">
+            <h2>💧 Apă. Esențială pe drum.</h2>
+            <p>
+              Acest proiect cartografiază și verifică sursele de apă de pe Via Transilvanica,
+              pentru a oferi drumeților informații corecte și actualizate.
+            </p>
+            <div class="stats">
+              <div class="stat"><b>60</b>surse pilot</div>
+              <div class="stat"><b>21</b>localități</div>
+              <div class="stat"><b>413 km</b>traseu</div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Scanează codul QR</h2>
+            <p>Fiecare fântână monitorizată va avea o pagină proprie cu rezultatele analizelor.</p>
+            <div class="qr-demo">
+              <div class="qr"></div>
+              <div>
+                <b>Fântâna nr. 23 – Lunca Ilvei</b>
+                <p>pH: 7,4</p>
+                <p>Nitrați: 1,8 mg/L</p>
+                <p>Ultima analiză: 15.09.2026</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Planifică în siguranță</h2>
+            <div class="tip">💧 Ia întotdeauna apă cu tine.</div>
+            <div class="tip">🧪 Verifică data ultimei analize.</div>
+            <div class="tip">📍 Raportează o sursă nouă.</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="sources">
+        <h2>Surse de apă în apropiere</h2>
+        <div class="source-grid">
+          <article class="source-card">
+            <div class="source-img"><span class="badge">Sursă verificată</span></div>
+            <div class="source-body">
+              <h3>Fântâna Putna 12</h3>
+              <p>0,4 km de traseu</p>
+              <p>Putna, Suceava</p>
+              <p>Permanentă</p>
+              <button class="details" onclick="openDetails('Fântâna Putna 12')">Vezi detalii →</button>
+            </div>
+          </article>
+
+          <article class="source-card">
+            <div class="source-img"><span class="badge">Sursă verificată</span></div>
+            <div class="source-body">
+              <h3>Fântâna Lunca Ilvei</h3>
+              <p>0,7 km de traseu</p>
+              <p>Lunca Ilvei, Bistrița-Năsăud</p>
+              <p>Permanentă</p>
+              <button class="details" onclick="openDetails('Fântâna Lunca Ilvei')">Vezi detalii →</button>
+            </div>
+          </article>
+
+          <article class="source-card">
+            <div class="source-img"><span class="badge" style="background: var(--green)">Sursă sezonieră</span></div>
+            <div class="source-body">
+              <h3>Fântâna Câmpu Cetății</h3>
+              <p>1,2 km de traseu</p>
+              <p>Câmpu Cetății, Mureș</p>
+              <p>Sezonieră</p>
+              <button class="details" onclick="openDetails('Fântâna Câmpu Cetății')">Vezi detalii →</button>
+            </div>
+          </article>
+
+          <article class="source-card">
+            <div class="source-img"><span class="badge" style="background: #777">Neconfirmată</span></div>
+            <div class="source-body">
+              <h3>Fântâna Drumul Alb</h3>
+              <p>0,5 km de traseu</p>
+              <p>Vatra Dornei, Suceava</p>
+              <p>Necesită verificare</p>
+              <button class="details" onclick="openDetails('Fântâna Drumul Alb')">Vezi detalii →</button>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <footer>
+        <div>Via Transilvanica WaterMap – informații pentru călători responsabili.</div>
+        <div>© 2026 Asociația Mai Buni pentru Natură</div>
+      </footer>
+    </main>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+  <script>
+    const map = L.map('map').setView([47.0, 24.7], 8);
+
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+
+    const route = [
+      [47.866, 25.595], // Putna
+      [47.750, 25.560],
+      [47.655, 25.565],
+      [47.530, 25.405],
+      [47.370, 25.200],
+      [47.240, 24.980],
+      [47.100, 24.750],
+      [46.930, 24.720],
+      [46.720, 24.680],
+      [46.600, 24.600]  // Câmpu Cetății aproximativ
+    ];
+
+    L.polyline(route, {
+      color: '#f26322',
+      weight: 5,
+      opacity: 0.95
+    }).addTo(map);
+
+    const sources = [
+      { name: 'Fântâna Putna 12', coords: [47.866, 25.595], type: 'verificată', color: '#0b63b6' },
+      { name: 'Fântâna Sucevița', coords: [47.765, 25.545], type: 'verificată', color: '#0b63b6' },
+      { name: 'Fântâna Moldovița', coords: [47.675, 25.535], type: 'sezonieră', color: '#4f8d35' },
+      { name: 'Fântâna Sadova', coords: [47.535, 25.405], type: 'verificată', color: '#0b63b6' },
+      { name: 'Fântâna Vatra Dornei', coords: [47.350, 25.360], type: 'neconfirmată', color: '#8a94a3' },
+      { name: 'Fântâna Lunca Ilvei', coords: [47.220, 24.980], type: 'verificată', color: '#0b63b6' },
+      { name: 'Fântâna Câmpu Cetății', coords: [46.600, 24.600], type: 'sezonieră', color: '#4f8d35' }
+    ];
+
+    sources.forEach(s => {
+      L.circleMarker(s.coords, {
+        radius: 10,
+        color: '#ffffff',
+        weight: 2,
+        fillColor: s.color,
+        fillOpacity: 1
+      }).addTo(map).bindPopup(`
+        <b>${s.name}</b><br>
+        Tip: ${s.type}<br>
+        pH: 7,4<br>
+        Nitrați: 1,8 mg/L<br>
+        <button onclick="alert('Demo: aici se deschide pagina fântânii.')">Vezi pagina sursei</button>
+      `);
+    });
+
+    function filterMap() {
+      const q = document.getElementById('searchBox').value.toLowerCase();
+      const found = sources.find(s => s.name.toLowerCase().includes(q));
+      if (found) {
+        map.setView(found.coords, 13);
+      } else {
+        alert('Sursa nu a fost găsită în demo.');
+      }
+    }
+
+    function openDetails(name) {
+      alert(name + '\\n\\nDemo pagină sursă:\\n- localizare GPS\\n- parametri analizați\\n- cod QR\\n- data ultimei verificări');
+    }
+  </script>
+</body>
+</html>
